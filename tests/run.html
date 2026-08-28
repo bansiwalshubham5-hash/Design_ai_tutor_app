@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Chalk — module tests</title>
+<link rel="stylesheet" href="../_ds/classical-7039bc6d-45e7-48f1-bd95-7a37b10716ff/styles.css">
+<style>
+  body { max-width: 760px; margin: 40px auto; padding: 0 24px; }
+  .row { display: flex; gap: 12px; align-items: baseline; padding: 7px 0; border-top: 1px solid var(--color-divider); }
+  .mark { font-family: var(--font-heading); font-size: 12px; width: 46px; flex: none; letter-spacing: .1em; text-transform: uppercase; }
+  .pass { color: var(--color-accent-700); }
+  .fail { color: #a4331f; }
+  .name { font-size: 14px; }
+  .why { font-size: 12px; color: var(--color-neutral-600); }
+</style>
+</head>
+<body>
+<h1 style="font-weight:400;letter-spacing:-.02em">Module tests</h1>
+<p style="font-size:14px;color:var(--color-neutral-700)">The pure parts of <code>app/</code> — physics, flow decisions, audio maths, parsing, memory. Open this file to run them. Nothing here touches the microphone, the model, or the DOM.</p>
+<div id="out"></div>
+<p id="summary" style="font-family:var(--font-heading);font-size:18px;margin-top:22px"></p>
+
+<script src="../config/tutor.js"></script>
+<script src="../config/lessons.js"></script>
+<script src="../app/runtime/events.js"></script>
+<script src="../app/runtime/tasks.js"></script>
+<script src="../app/runtime/cancellation.js"></script>
+<script src="../app/runtime/errors.js"></script>
+<script src="../app/audio/processing.js"></script>
+<script src="../app/audio/vad.js"></script>
+<script src="../app/agent/state.js"></script>
+<script src="../app/agent/context.js"></script>
+<script src="../app/agent/reasoning.js"></script>
+<script src="../app/agent/orchestrator.js"></script>
+<script src="../app/tools/simulation.js"></script>
+<script src="../app/tools/system.js"></script>
+<script>
+const out = document.getElementById('out');
+let pass = 0, fail = 0;
+function check(name, got, want) {
+  const ok = JSON.stringify(got) === JSON.stringify(want);
+  ok ? pass++ : fail++;
+  const row = document.createElement('div');
+  row.className = 'row';
+  row.innerHTML = '<span class="mark ' + (ok ? 'pass' : 'fail') + '">' + (ok ? 'pass' : 'fail') + '</span>' +
+    '<span><span class="name">' + name + '</span>' +
+    (ok ? '' : '<br><span class="why">got ' + JSON.stringify(got) + ', wanted ' + JSON.stringify(want) + '</span>') + '</span>';
+  out.appendChild(row);
+}
+
+// app/tools/simulation.js
+const S = Chalk.Simulation;
+check('accel is F ÷ m', S.accel({ F: 6, M: 2, fric: false }), 3);
+check('friction subtracts before dividing', Number(S.accel({ F: 10, M: 2, fric: true }).toFixed(2)), 2.26);
+check('too small a push moves nothing', S.accel({ F: 2, M: 5, fric: true }), 0);
+check('a step advances position', S.step({ F: 6, M: 2, x: 0, v: 0, fric: false, run: true }, 0.1).v > 0, true);
+check('the bench has an end', S.step({ F: 6, M: 2, x: 10.39, v: 5, fric: false, run: true }, 0.1).run, false);
+check('metres map to pixels', S.px(0), Chalk.Tuning.sim.originPx);
+
+// app/agent/orchestrator.js
+const O = Chalk.Orchestrator;
+const blocks = [{ k: 'p', t: 'one two three' }, { k: 'sim' }, { k: 'p', t: 'four five' }];
+check('a word at a time', O.tick(blocks, 0, 0, false), { action: 'word', wi: 1 });
+check('then the next block', O.tick(blocks, 0, 2, false), { action: 'block', bi: 1 });
+check('the voice drives when speaking', O.tick(blocks, 0, 2, true), { action: 'hold' });
+check('the last word finishes the sheet', O.tick(blocks, 2, 1, false), { action: 'finish' });
+check('the simulation is not read aloud', O.speech({ k: 'sim' }).speak, false);
+check('prose is read aloud', O.speech({ k: 'p', t: 'hello there' }).speak, true);
+check('a tap locks the mic', O.press(120), 'lock');
+check('a hold releases the mic', O.press(900), 'release');
+
+// app/agent/context.js
+const C = Chalk.Context;
+const v = C.view(blocks, 0, 1, { highlight: true, ink: true });
+check('said words stay on the sheet', v[0].head, 'one');
+check('the spoken word is the tail', v[0].tail, ' two');
+check('unsaid blocks are hidden', v[2].show, 'none');
+check('no highlight means one run of text', C.view(blocks, 0, 1, { highlight: false })[0].head, 'one two');
+check('a question is written in place', C.withNote(blocks, 1, 'why?')[1], { k: 'note', t: 'why?', cap: 'You asked' });
+
+// app/audio/processing.js + vad.js
+const flat = new Uint8Array(64).fill(128);
+check('silence reads as zero', Chalk.Processing.rms(flat), 0);
+const loud = new Uint8Array(64).map((_, i) => (i % 2 ? 255 : 1));
+check('a loud buffer reads near one', Chalk.Processing.level(loud, 1) > 0.9, true);
+check('the meter has nine bars', Chalk.VAD.bars(new Array(9).fill(0.5)).length, 9);
+check('a quiet room is not speech', Chalk.VAD.speaking(0.01), false);
+
+// app/runtime/errors.js + cancellation.js
+check('a blocked mic is named', Chalk.Errors.fromRecognition('not-allowed'), 'denied');
+check('silence is named', Chalk.Errors.fromRecognition('no-speech'), 'nospeech');
+check('every code has copy', Object.keys(Chalk.Errors.COPY).every(k => Chalk.Errors.message(k).length > 20), true);
+const cancel = new Chalk.Cancel.Cancellation();
+const tok = cancel.token();
+cancel.cancel();
+check('an interruption invalidates the old token', cancel.valid(tok), false);
+
+// app/agent/reasoning.js (parsing only — no model call)
+const R = Chalk.Reasoning;
+check('force questions find the written sheet', R.matchTopic('newton second law'), 'force');
+check('an unknown topic is generated', R.matchTopic('photosynthesis'), '');
+check('near-identical questions match', R.similar('why does the book stop moving', 'why does a book stop moving'), true);
+check('different questions do not match', R.similar('what is mass', 'explain overfitting in neural networks'), false);
+check('bad JSON is refused', R.parseLesson('sorry, I cannot', 'x'), null);
+check('a short lesson is refused', R.parseLesson('{"title":"T","blocks":[{"k":"p","t":"one"}]}', 'x'), null);
+const parsed = R.parseLesson('{"title":"Ohm","meta":"m","blocks":[{"k":"p","t":"a **b**"},{"k":"h2","t":"c"},{"k":"p","t":"d"}],"threads":["e"]}', 'x');
+check('a good lesson gets a heading first', parsed.blocks[0], { k: 'h1', t: 'Ohm' });
+check('markdown is stripped', parsed.blocks[1].t, 'a b');
+
+// app/agent/state.js
+const P = Chalk.Profile;
+check('a repeat sheet is not duplicated', P.remember([{ title: 'Force' }], { title: 'Force' }).length, 1);
+check('the newest sheet is first', P.remember([{ title: 'A' }], { title: 'B' })[0].title, 'B');
+check('an empty shelf greets plainly', P.greeting([], 'example', false), 'What should we look at today?');
+check('nothing remembered says so', P.line([], 0).indexOf('Nothing yet'), 0);
+
+// app/tools/system.js
+check('two frames are offered', Object.keys(Chalk.System.frames), ['ios', 'android']);
+check('an unknown device falls back to iPhone', Chalk.System.frame('watch').component, 'IOSDevice');
+
+document.getElementById('summary').textContent = pass + ' passed' + (fail ? ', ' + fail + ' failed' : ', none failed');
+document.getElementById('summary').className = fail ? 'fail' : 'pass';
+</script>
+</body>
+</html>

@@ -1,0 +1,1083 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet data-dc-atomics>
+<meta name="design_doc_mode" content="canvas">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,600;1,400&family=Lora:ital,wght@0,400;0,500;1,400&display=swap">
+<link rel="stylesheet" href="_ds/classical-7039bc6d-45e7-48f1-bd95-7a37b10716ff/styles.css">
+<script src="_ds/classical-7039bc6d-45e7-48f1-bd95-7a37b10716ff/_ds_bundle.js"></script>
+<script src="./image-slot.js"></script>
+<script src="./config/tutor.js"></script>
+<script src="./config/lessons.js"></script>
+<script src="./app/runtime/events.js"></script>
+<script src="./app/runtime/tasks.js"></script>
+<script src="./app/runtime/cancellation.js"></script>
+<script src="./app/runtime/errors.js"></script>
+<script src="./app/audio/processing.js"></script>
+<script src="./app/audio/vad.js"></script>
+<script src="./app/audio/microphone.js"></script>
+<script src="./app/audio/playback.js"></script>
+<script src="./app/speech/tts.js"></script>
+<script src="./app/speech/stt.js"></script>
+<script src="./app/agent/state.js"></script>
+<script src="./app/agent/context.js"></script>
+<script src="./app/agent/reasoning.js"></script>
+<script src="./app/agent/orchestrator.js"></script>
+<script src="./app/tools/simulation.js"></script>
+<script src="./app/tools/registry.js"></script>
+<script src="./app/tools/system.js"></script>
+<script src="./app/main.js"></script>
+<style>
+body{margin:0;background:#e4e2de}
+:root{--pt:58px;--pb:40px}
+@keyframes ink{from{stroke-dashoffset:var(--l,300)}to{stroke-dashoffset:0}}
+@keyframes bar{0%,100%{transform:scaleY(.25)}50%{transform:scaleY(1)}}
+@keyframes fadeup{from{opacity:0;transform:translateY(7px)}to{opacity:1;transform:none}}
+@keyframes blink{50%{opacity:.12}}
+.sheet::-webkit-scrollbar,.pane::-webkit-scrollbar{display:none}
+.pane{scrollbar-width:none}
+a{color:var(--color-accent)}a:hover{color:var(--color-accent-700)}
+</style>
+</helmet>
+
+<section style="display:flex;gap:46px;padding:46px;align-items:flex-start;font-family:var(--font-body);color:var(--color-text)">
+
+<div style="display:flex;flex-direction:column;gap:11px">
+  <div style="display:flex;align-items:baseline;gap:9px">
+    <span style="font:600 10.5px ui-monospace,Menlo,monospace;padding:3px 7px;background:#201f1d;color:#fff;border-radius:5px">1a</span>
+    <span style="font-family:var(--font-heading);font-size:15px">Chalk — the sheet that writes itself</span>
+    <span style="flex:1"></span>
+    <span style="display:flex;gap:0;border:1px solid var(--color-divider);border-radius:var(--radius-md);overflow:hidden">
+      <sc-for list="{{ devices }}" as="d" hint-placeholder-count="2">
+        <button onClick="{{ d.pick }}" style="cursor:pointer;border:0;border-left:1px solid {{ d.edge }};padding:5px 11px;font-family:var(--font-heading);font-size:11.5px;background:{{ d.bg }};color:{{ d.fg }}">{{ d.label }}</button>
+      </sc-for>
+    </span>
+  </div>
+
+  <x-import component-from-global-scope="{{ frameName }}" from="./ios-frame.jsx ./android-frame.jsx" width="{{ frameW }}" height="{{ frameH }}" hint-size="402px,874px">
+    <div style="height:100%">
+
+    <sc-if value="{{ isOnboard }}" hint-placeholder-val="{{ true }}">
+    <div style="height:100%;box-sizing:border-box;background:var(--color-bg);display:flex;flex-direction:column;padding:calc(var(--pt) + 38px) 30px var(--pb)">
+      <div style="font-family:var(--font-heading);font-size:11px;letter-spacing:.24em;text-transform:uppercase;color:var(--color-accent-700)">Chalk</div>
+      <h1 style="font-size:40px;font-weight:400;line-height:1.04;margin:18px 0 0;letter-spacing:-.02em">Say a topic.<br>Watch a page<br>fill in.</h1>
+      <p style="margin:20px 0 0;font-size:14.5px;line-height:1.7;text-align:justify;color:var(--color-neutral-800)">I explain out loud, and every word I say lands on the sheet as I say it. Interrupt whenever you like — your question goes into the margin and we carry on from there.</p>
+      <div style="height:1px;background:var(--color-divider);margin:30px 0 22px"></div>
+      <div style="font-family:var(--font-heading);font-size:11px;letter-spacing:.18em;text-transform:uppercase;color:var(--color-neutral-600)">Where should a lesson start?</div>
+      <div style="display:flex;flex-direction:column;gap:9px;margin-top:14px">
+        <sc-for list="{{ styles }}" as="o" hint-placeholder-count="3">
+          <button onClick="{{ o.pick }}" style="text-align:left;cursor:pointer;font-family:var(--font-body);font-size:14.5px;padding:13px 15px;border-radius:var(--radius-md);background:{{ o.bg }};border:1px solid {{ o.border }};color:{{ o.fg }}">
+            {{ o.label }}
+            <span style="display:block;font-size:12px;font-style:italic;margin-top:4px;color:var(--color-neutral-600)">{{ o.note }}</span>
+          </button>
+        </sc-for>
+      </div>
+      <div style="flex:1"></div>
+      <button class="btn btn-primary btn-block" onClick="{{ finishOnboard }}" style="font-size:15px;padding:13px">Begin</button>
+      <p style="margin:12px 0 0;font-size:11.5px;text-align:center;color:var(--color-neutral-600)">You never have to set this again — I adjust as we go.</p>
+    </div>
+    </sc-if>
+
+    <sc-if value="{{ isHome }}" hint-placeholder-val="{{ false }}">
+    <div style="height:100%;box-sizing:border-box;background:var(--color-bg);display:flex;flex-direction:column;padding-top:var(--pt)">
+      <div style="padding:0 26px">
+        <div style="font-family:var(--font-heading);font-size:11px;letter-spacing:.24em;text-transform:uppercase;color:var(--color-accent-700)">Chalk</div>
+        <h1 style="font-size:37px;font-weight:400;line-height:1.05;margin:15px 0 0;letter-spacing:-.02em">{{ greeting }}</h1>
+      </div>
+      <div style="padding:20px 26px 0">
+        <div style="display:flex;align-items:center;gap:10px;border:1px solid var(--color-divider);border-radius:var(--radius-md);background:#fbfaf8;padding:13px 14px">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--color-accent)" stroke-width="1.6"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-4.3-4.3"></path></svg>
+          <input value="{{ query }}" onChange="{{ onQuery }}" onKeyDown="{{ onQueryKey }}" placeholder="a topic, a chapter, a doubt" style="border:0;background:transparent;padding:0;font-size:15px;flex:1;min-width:0;font-family:var(--font-body);color:var(--color-text);outline:none">
+          <button onClick="{{ runQuery }}" style="background:transparent;border:0;cursor:pointer;padding:2px;display:flex;opacity:{{ queryReady }}" title="explain this">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="var(--color-accent)" stroke-width="1.7" stroke-linecap="round"><path d="M4 12h15M13 6l6 6-6 6"></path></svg>
+          </button>
+        </div>
+        <div style="display:flex;flex-wrap:wrap;gap:7px;margin-top:12px">
+          <sc-for list="{{ suggestions }}" as="s" hint-placeholder-count="4">
+            <button onClick="{{ s.go }}" style="cursor:pointer;font-family:var(--font-body);font-size:12.5px;padding:5px 11px;border-radius:999px;border:1px solid var(--color-accent-300);background:transparent;color:var(--color-accent-700)">{{ s.label }}</button>
+          </sc-for>
+        </div>
+      </div>
+      <div style="margin:30px 26px 0;display:flex;align-items:baseline;justify-content:space-between">
+        <div style="font-family:var(--font-heading);font-size:11px;letter-spacing:.18em;text-transform:uppercase;color:var(--color-neutral-600)">{{ shelfLabel }}</div>
+        <span style="font-size:11px;font-variant-numeric:tabular-nums;color:var(--color-neutral-600)">{{ sheetCount }}</span>
+      </div>
+      <div class="pane" style="margin-top:10px;flex:1;overflow:auto">
+        <sc-for list="{{ recents }}" as="r" hint-placeholder-count="3">
+          <button onClick="{{ r.go }}" style="width:100%;text-align:left;background:transparent;border:0;border-top:1px solid var(--color-divider);padding:15px 26px;cursor:pointer;display:flex;gap:14px;align-items:baseline;font-family:var(--font-body)">
+            <span style="font-family:var(--font-heading);font-size:12px;font-variant-numeric:tabular-nums;color:var(--color-accent-700);min-width:20px">{{ r.n }}</span>
+            <span style="flex:1">
+              <span style="display:block;font-family:var(--font-heading);font-size:19px">{{ r.title }}</span>
+              <span style="display:block;font-size:12px;color:var(--color-neutral-600);margin-top:3px">{{ r.meta }}</span>
+            </span>
+            <svg width="7" height="12" viewBox="0 0 8 14" fill="none" stroke="var(--color-neutral-400)" stroke-width="1.6"><path d="M1 1l6 6-6 6"></path></svg>
+          </button>
+        </sc-for>
+      </div>
+      <div style="border-top:1px solid var(--color-divider);display:flex;padding:12px 20px var(--pb);gap:6px">
+        <sc-for list="{{ tabs }}" as="t" hint-placeholder-count="4">
+          <button onClick="{{ t.go }}" style="flex:1;background:transparent;border:0;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:6px;padding:4px 0;font-family:var(--font-heading);font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:{{ t.color }}">
+            <span style="width:22px;height:1px;background:{{ t.rule }}"></span>
+            {{ t.label }}
+          </button>
+        </sc-for>
+      </div>
+    </div>
+    </sc-if>
+
+    <sc-if value="{{ isLesson }}" hint-placeholder-val="{{ false }}">
+    <div style="height:100%;box-sizing:border-box;background:var(--color-neutral-200);display:flex;flex-direction:column;padding-top:var(--pt)">
+      <div style="display:flex;align-items:center;gap:10px;padding:8px 16px 10px">
+        <button onClick="{{ goHome }}" style="background:transparent;border:0;cursor:pointer;padding:6px 4px"><svg width="11" height="18" viewBox="0 0 12 20" fill="none" stroke="var(--color-text)" stroke-width="2" stroke-linecap="round"><path d="M10 2L2 10l8 8"></path></svg></button>
+        <span style="flex:1;min-width:0">
+          <span style="display:block;font-family:var(--font-heading);font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ lessonTitle }}</span>
+          <span style="display:block;font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:var(--color-neutral-600);margin-top:2px">{{ lessonMeta }}</span>
+        </span>
+        <button onClick="{{ toggleSound }}" title="{{ soundLabel }}" style="flex:none;display:flex;align-items:center;gap:7px;cursor:pointer;background:transparent;border:0;padding:6px 2px">
+          <sc-if value="{{ soundOn }}" hint-placeholder-val="{{ true }}">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="var(--color-accent-700)" stroke-width="1.6" stroke-linecap="round"><path d="M11 5L6 9H3v6h3l5 4V5z"></path><path d="M16 9.5a3.5 3.5 0 010 5M19 7a7 7 0 010 10"></path></svg>
+          </sc-if>
+          <sc-if value="{{ soundOff }}" hint-placeholder-val="{{ false }}">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="var(--color-neutral-500)" stroke-width="1.6" stroke-linecap="round"><path d="M11 5L6 9H3v6h3l5 4V5z"></path><path d="M22 9l-6 6M16 9l6 6"></path></svg>
+          </sc-if>
+          <span style="display:flex;align-items:flex-end;gap:2.5px;height:15px;opacity:{{ voiceOpacity }}">
+            <span style="width:2px;height:100%;background:var(--color-accent);animation:bar .7s ease-in-out infinite"></span>
+            <span style="width:2px;height:100%;background:var(--color-accent);animation:bar .7s ease-in-out .12s infinite"></span>
+            <span style="width:2px;height:100%;background:var(--color-accent);animation:bar .7s ease-in-out .24s infinite"></span>
+            <span style="width:2px;height:100%;background:var(--color-accent);animation:bar .7s ease-in-out .36s infinite"></span>
+          </span>
+        </button>
+        <button onClick="{{ togglePlay }}" style="cursor:pointer;background:transparent;border:1px solid var(--color-divider);border-radius:var(--radius-md);padding:6px 10px;font-family:var(--font-heading);font-size:11.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--color-text)">{{ playLabel }}</button>
+      </div>
+
+      <div class="sheet" ref="{{ sheetRef }}" style="flex:1;overflow:auto;margin:0 13px;background:#fbfaf8;border:1px solid var(--color-divider);box-shadow:var(--shadow-md);padding:30px 25px 40px;scrollbar-width:none">
+        <div style="display:{{ writingShow }}">
+          <h1 style="font-size:40px;font-weight:400;margin:0;letter-spacing:-.02em;line-height:1.04">{{ writingWhat }}</h1>
+          <div style="height:1px;background:var(--color-divider);margin:15px 0 24px"></div>
+          <div style="display:flex;flex-direction:column;gap:11px">
+            <span style="height:9px;background:var(--color-neutral-200);width:92%;animation:blink 1.5s ease-in-out infinite"></span>
+            <span style="height:9px;background:var(--color-neutral-200);width:78%;animation:blink 1.5s ease-in-out .25s infinite"></span>
+            <span style="height:9px;background:var(--color-neutral-200);width:86%;animation:blink 1.5s ease-in-out .5s infinite"></span>
+          </div>
+          <p style="margin:22px 0 0;font-size:13.5px;font-style:italic;color:var(--color-neutral-600)">Reading round the topic and working out where to start.</p>
+        </div>
+        <div style="display:{{ genFailShow }}">
+          <h2 style="font-family:var(--font-heading);font-size:22px;font-weight:400;margin:0">I couldn't write that one</h2>
+          <p style="margin:12px 0 0;font-size:15px;line-height:1.6">Nothing came back for <em>{{ genFailWhat }}</em>. Try it again, or open one of the sheets already written.</p>
+          <div style="display:flex;gap:8px;margin-top:16px">
+            <button class="btn btn-primary" onClick="{{ retryGen }}">Try again</button>
+            <button onClick="{{ goHome }}" style="cursor:pointer;background:transparent;border:1px solid var(--color-divider);border-radius:var(--radius-md);padding:9px 13px;font-family:var(--font-heading);font-size:12.5px">Back home</button>
+          </div>
+        </div>
+        <sc-for list="{{ view }}" as="b" hint-placeholder-count="2">
+          <div style="display:{{ b.show }}">
+            <sc-if value="{{ b.isH1 }}" hint-placeholder-val="{{ true }}">
+              <div>
+                <h1 style="font-size:43px;font-weight:400;margin:0;letter-spacing:-.02em;line-height:1.02">{{ b.head }}<span style="color:var(--color-accent-600)">{{ b.tail }}</span></h1>
+                <div style="height:1px;background:var(--color-divider);margin:15px 0 20px"></div>
+              </div>
+            </sc-if>
+            <sc-if value="{{ b.isH2 }}" hint-placeholder-val="{{ false }}">
+              <h2 style="font-family:var(--font-heading);font-size:12.5px;font-weight:600;letter-spacing:.17em;text-transform:uppercase;color:var(--color-neutral-700);margin:26px 0 11px">{{ b.head }}<span style="color:var(--color-accent-600)">{{ b.tail }}</span></h2>
+            </sc-if>
+            <sc-if value="{{ b.isP }}" hint-placeholder-val="{{ false }}">
+              <p style="margin:0 0 15px;font-size:16px;line-height:1.7;text-align:justify;hyphens:auto;text-wrap:pretty">{{ b.head }}<span style="background:{{ b.hl }};color:var(--color-accent-800)">{{ b.tail }}</span></p>
+            </sc-if>
+            <sc-if value="{{ b.isFormula }}" hint-placeholder-val="{{ false }}">
+              <div style="text-align:center;margin:22px 0;animation:fadeup .5s both">
+                <div style="font-family:var(--font-heading);font-size:33px;font-variant-numeric:tabular-nums;letter-spacing:.02em">{{ b.t }}</div>
+                <div style="font-size:10.5px;letter-spacing:.15em;text-transform:uppercase;color:var(--color-neutral-600);margin-top:9px">{{ b.cap }}</div>
+              </div>
+            </sc-if>
+            <sc-if value="{{ b.isNote }}" hint-placeholder-val="{{ false }}">
+              <div style="margin:18px 0;padding:12px 14px;border-left:2px solid var(--color-accent);background:var(--color-accent-100);animation:fadeup .4s both">
+                <div style="font-family:var(--font-heading);font-size:9.5px;letter-spacing:.2em;text-transform:uppercase;color:var(--color-accent-700)">{{ b.cap }}</div>
+                <p style="margin:5px 0 0;font-size:14px;font-style:italic;line-height:1.55">{{ b.t }}</p>
+              </div>
+            </sc-if>
+            <sc-if value="{{ b.isSim }}" hint-placeholder-val="{{ false }}">
+              <figure style="margin:10px 0 24px;padding:16px 0 6px;border-top:1px solid var(--color-divider);border-bottom:1px solid var(--color-divider)">
+                <div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:12px">
+                  <span style="font-family:var(--font-heading);font-size:9.5px;letter-spacing:.2em;text-transform:uppercase;color:var(--color-accent-700);white-space:nowrap">Push it yourself</span>
+                  <span style="font-family:var(--font-heading);font-size:14px;font-variant-numeric:tabular-nums;white-space:nowrap">{{ simA }}</span>
+                </div>
+                <svg viewBox="0 0 320 118" style="width:100%;height:auto;overflow:visible">
+                  <line x1="12" y1="34" x2="{{ simPxTrace }}" y2="34" stroke="var(--color-accent-400)" stroke-width="1" stroke-dasharray="2 3"></line>
+                  <line x1="12" y1="29" x2="12" y2="39" stroke="var(--color-accent-400)" stroke-width="1"></line>
+                  <line x1="{{ simPxTrace }}" y1="30" x2="{{ simPxTrace }}" y2="38" stroke="var(--color-accent-400)" stroke-width="1" opacity="{{ simTraceOp }}"></line>
+                  <line x1="12" y1="90" x2="292" y2="90" stroke="var(--color-neutral-500)" stroke-width="1"></line>
+                  <g stroke="var(--color-neutral-400)" stroke-width="1" fill="var(--color-neutral-600)" font-family="var(--font-heading)" font-size="10">
+                    <line x1="12" y1="90" x2="12" y2="97"></line><text x="12" y="109" text-anchor="middle" stroke="none">0</text>
+                    <line x1="59" y1="90" x2="59" y2="95"></line><text x="59" y="109" text-anchor="middle" stroke="none">2</text>
+                    <line x1="105" y1="90" x2="105" y2="95"></line><text x="105" y="109" text-anchor="middle" stroke="none">4</text>
+                    <line x1="152" y1="90" x2="152" y2="95"></line><text x="152" y="109" text-anchor="middle" stroke="none">6</text>
+                    <line x1="199" y1="90" x2="199" y2="95"></line><text x="199" y="109" text-anchor="middle" stroke="none">8</text>
+                    <line x1="245" y1="90" x2="245" y2="95"></line><text x="245" y="109" text-anchor="middle" stroke="none">10</text>
+                    <line x1="292" y1="90" x2="292" y2="97"></line><text x="292" y="109" text-anchor="middle" stroke="none">12 m</text>
+                  </g>
+                  <g transform="translate({{ simPx }},0)">
+                    <rect x="-20" y="60" width="42" height="30" fill="none" stroke="var(--color-neutral-500)" stroke-width="1" opacity="{{ simGhost2 }}"></rect>
+                    <rect x="-10" y="60" width="42" height="30" fill="none" stroke="var(--color-neutral-500)" stroke-width="1" opacity="{{ simGhost1 }}"></rect>
+                    <rect x="0" y="60" width="42" height="30" fill="#fbfaf8" stroke="var(--color-text)" stroke-width="1.6"></rect>
+                    <g opacity="{{ simFricOp }}">
+                      <line x1="0" y1="84" x2="{{ simFricX }}" y2="84" stroke="var(--color-neutral-600)" stroke-width="1.4"></line>
+                      <path d="M0 0l6 -3.5M0 0l6 3.5" transform="translate({{ simFricX }},84)" stroke="var(--color-neutral-600)" stroke-width="1.4" fill="none"></path>
+                    </g>
+                    <g opacity="{{ simArrowOp }}">
+                      <line x1="42" y1="75" x2="{{ simArrowX }}" y2="75" stroke="var(--color-accent)" stroke-width="2"></line>
+                      <path d="M0 0l-8 -4.5M0 0l-8 4.5" transform="translate({{ simArrowX }},75)" stroke="var(--color-accent)" stroke-width="2" fill="none"></path>
+                    </g>
+                  </g>
+                </svg>
+                <div style="display:flex;justify-content:space-between;align-items:baseline;margin-top:6px;padding-top:8px;border-top:1px solid var(--color-neutral-200)">
+                  <span style="font-family:var(--font-heading);font-size:14px;font-variant-numeric:tabular-nums;color:var(--color-accent-700)">{{ simVLabel }}</span>
+                  <span style="font-family:var(--font-heading);font-size:12.5px;font-variant-numeric:tabular-nums;color:var(--color-neutral-600)">{{ simXLabel }} travelled</span>
+                </div>
+                <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:14px">
+                  <label style="display:block">
+                    <span style="display:flex;justify-content:space-between;font-family:var(--font-heading);font-size:10px;letter-spacing:.16em;text-transform:uppercase;color:var(--color-neutral-600)">Push<span style="font-variant-numeric:tabular-nums;color:var(--color-accent-700);letter-spacing:0">{{ simF }}</span></span>
+                    <input type="range" min="0" max="14" step="1" value="{{ simFv }}" onChange="{{ onSimF }}" style="width:100%;margin-top:6px;accent-color:var(--color-accent)">
+                  </label>
+                  <label style="display:block">
+                    <span style="display:flex;justify-content:space-between;font-family:var(--font-heading);font-size:10px;letter-spacing:.16em;text-transform:uppercase;color:var(--color-neutral-600)">Mass<span style="font-variant-numeric:tabular-nums;color:var(--color-accent-700);letter-spacing:0">{{ simM }}</span></span>
+                    <input type="range" min="1" max="6" step="1" value="{{ simMv }}" onChange="{{ onSimM }}" style="width:100%;margin-top:6px;accent-color:var(--color-accent)">
+                  </label>
+                </div>
+                <div style="display:flex;gap:7px;align-items:center;margin-top:13px">
+                  <button onClick="{{ simToggle }}" style="cursor:pointer;background:var(--color-accent-100);border:1px solid var(--color-accent);border-radius:var(--radius-md);padding:7px 13px;font-family:var(--font-heading);font-size:12px;color:var(--color-accent-800)">{{ simBtn }}</button>
+                  <button onClick="{{ simReset }}" style="cursor:pointer;background:transparent;border:1px solid var(--color-divider);border-radius:var(--radius-md);padding:7px 11px;font-family:var(--font-heading);font-size:12px;color:var(--color-text)">Reset</button>
+                  <button onClick="{{ simFricFlip }}" style="cursor:pointer;background:{{ simFricBg }};border:1px solid {{ simFricBorder }};border-radius:var(--radius-md);padding:7px 11px;font-family:var(--font-heading);font-size:12px;color:{{ simFricFg }}">Friction</button>
+                </div>
+                <figcaption style="text-align:left;margin-top:12px">{{ simCaption }}</figcaption>
+              </figure>
+            </sc-if>
+            <sc-if value="{{ b.isPlate }}" hint-placeholder-val="{{ false }}">
+              <figure style="margin:8px 0 22px">
+                <div class="plate"><image-slot id="{{ b.slot }}" shape="rect" fit="cover" placeholder="{{ b.hint }}" style="width:100%;aspect-ratio:3/2"></image-slot></div>
+                <figcaption>{{ b.cap }}</figcaption>
+              </figure>
+            </sc-if>
+            <sc-if value="{{ b.isFig }}" hint-placeholder-val="{{ false }}">
+              <figure style="margin:6px 0 20px;padding:18px 6px 12px;border-top:1px solid var(--color-divider);border-bottom:1px solid var(--color-divider)">
+                <svg viewBox="0 0 300 124" style="width:100%;height:auto;overflow:visible">
+                  <line x1="8" y1="96" x2="292" y2="96" stroke="var(--color-neutral-400)" stroke-width="1" stroke-dasharray="284" style="--l:284;animation:ink .7s ease-out both"></line>
+                  <rect x="94" y="56" width="48" height="40" fill="none" stroke="var(--color-text)" stroke-width="1.6" stroke-dasharray="176" style="--l:176;animation:ink .85s .3s ease-out both"></rect>
+                  <text x="118" y="82" text-anchor="middle" font-family="var(--font-heading)" font-size="13" fill="var(--color-text)" style="opacity:0;animation:fadeup .4s 1.05s both">2 kg</text>
+                  <line x1="150" y1="76" x2="240" y2="76" stroke="var(--color-accent)" stroke-width="2" stroke-dasharray="90" style="--l:90;animation:ink .5s 1.15s ease-out both"></line>
+                  <path d="M240 76l-9-5.5M240 76l-9 5.5" stroke="var(--color-accent)" stroke-width="2" fill="none" stroke-dasharray="22" style="--l:22;animation:ink .3s 1.6s ease-out both"></path>
+                  <text x="196" y="66" text-anchor="middle" font-family="var(--font-heading)" font-size="14" fill="var(--color-accent-700)" style="opacity:0;animation:fadeup .4s 1.75s both">F = 6 N</text>
+                  <line x1="118" y1="44" x2="118" y2="22" stroke="var(--color-neutral-600)" stroke-width="1.2" stroke-dasharray="22" style="--l:22;animation:ink .3s 1.95s ease-out both"></line>
+                  <text x="127" y="28" font-family="var(--font-body)" font-size="13" font-style="italic" fill="var(--color-neutral-700)" style="opacity:0;animation:fadeup .4s 2.15s both">a = 3 m/s²</text>
+                </svg>
+                <figcaption style="text-align:center">{{ b.cap }}</figcaption>
+              </figure>
+            </sc-if>
+          </div>
+        </sc-for>
+
+        <sc-if value="{{ finished }}" hint-placeholder-val="{{ false }}">
+          <div style="margin-top:26px;padding-top:18px;border-top:1px solid var(--color-divider);animation:fadeup .4s both">
+            <div style="display:{{ quizShow }}">
+              <div style="font-family:var(--font-heading);font-size:9.5px;letter-spacing:.2em;text-transform:uppercase;color:var(--color-neutral-600)">One check, then it's yours</div>
+              <p style="margin:9px 0 12px;font-size:16px;line-height:1.6">{{ quizQ }}</p>
+              <div style="display:flex;flex-direction:column;gap:8px">
+                <sc-for list="{{ quizOpts }}" as="o" hint-placeholder-count="3">
+                  <button onClick="{{ o.pick }}" style="text-align:left;cursor:pointer;font-family:var(--font-body);font-size:14.5px;line-height:1.45;padding:11px 13px;border-radius:var(--radius-md);background:{{ o.bg }};border:1px solid {{ o.border }};color:{{ o.fg }}">{{ o.label }}</button>
+                </sc-for>
+              </div>
+              <p style="margin:13px 0 0;font-size:14px;font-style:italic;line-height:1.6;color:var(--color-accent-800);display:{{ verdictShow }}">{{ verdict }}</p>
+              <div style="height:1px;background:var(--color-divider);margin:20px 0 14px"></div>
+            </div>
+            <div style="font-family:var(--font-heading);font-size:9.5px;letter-spacing:.2em;text-transform:uppercase;color:var(--color-neutral-600);margin-bottom:9px">Pull on any of these</div>
+            <div style="display:flex;flex-direction:column;gap:8px">
+              <sc-for list="{{ threads }}" as="c" hint-placeholder-count="2">
+                <button onClick="{{ c.ask }}" style="text-align:left;background:transparent;border:1px solid var(--color-divider);border-radius:var(--radius-md);padding:11px 13px;font-family:var(--font-body);font-size:14px;font-style:italic;cursor:pointer;color:var(--color-neutral-800)">{{ c.q }}</button>
+              </sc-for>
+            </div>
+          </div>
+        </sc-if>
+      </div>
+
+      <div style="padding:13px 16px var(--pb)">
+        <div style="display:flex;align-items:center;gap:13px;display:{{ voiceRowShow }}">
+          <div style="position:relative;flex:none;width:60px;height:60px">
+            <span style="position:absolute;inset:0;border-radius:50%;border:1px solid var(--color-accent-400);transform:scale({{ micRing }});opacity:{{ micRingOp }};pointer-events:none;transition:transform .09s linear"></span>
+            <button onPointerDown="{{ micDown }}" onPointerUp="{{ micUp }}" onPointerCancel="{{ micUp }}" style="position:absolute;inset:0;width:60px;height:60px;border-radius:50%;cursor:pointer;background:{{ micBg }};border:1.5px solid var(--color-accent);display:flex;align-items:center;justify-content:center;transition:background .18s;touch-action:none">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="{{ micStroke }}" stroke-width="1.6" stroke-linecap="round"><rect x="9" y="2" width="6" height="12" rx="3"></rect><path d="M5 11a7 7 0 0014 0M12 18v4"></path></svg>
+            </button>
+          </div>
+          <div style="flex:1;min-width:0">
+            <div style="font-family:var(--font-heading);font-size:10px;letter-spacing:.17em;text-transform:uppercase;color:var(--color-accent-700)">{{ micLabel }}</div>
+            <p style="margin:4px 0 0;font-size:14.5px;line-height:1.45;font-style:italic;min-height:21px;color:{{ heardColor }}">{{ heardText }}<span style="animation:blink 1s steps(1) infinite;opacity:{{ caretOpacity }}">|</span></p>
+            <div style="display:{{ meterShow }};align-items:flex-end;gap:3px;height:16px;margin-top:6px">
+              <sc-for list="{{ levelBars }}" as="b" hint-placeholder-count="9">
+                <span style="width:2px;height:{{ b.h }};background:var(--color-accent);opacity:.85;border-radius:1px"></span>
+              </sc-for>
+            </div>
+          </div>
+          <button onClick="{{ openType }}" style="flex:none;background:transparent;border:1px solid var(--color-divider);border-radius:var(--radius-md);cursor:pointer;padding:7px 9px" title="type instead">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--color-neutral-700)" stroke-width="1.6" stroke-linecap="round"><path d="M4 7h16M7 7v11M4 18h6M14 12h6M17 12v6M15 18h4"></path></svg>
+          </button>
+        </div>
+        <div style="display:{{ reviewRowShow }};flex-direction:column;gap:9px">
+          <div style="font-family:var(--font-heading);font-size:10px;letter-spacing:.17em;text-transform:uppercase;color:var(--color-accent-700)">I heard — fix it if I got it wrong</div>
+          <input value="{{ reviewText }}" onChange="{{ onReview }}" onKeyDown="{{ onReviewKey }}" style="font-family:var(--font-body);font-size:15px;font-style:italic;padding:12px;border:1px solid var(--color-accent-300);border-radius:var(--radius-md);background:#fbfaf8;color:var(--color-text);outline:none">
+          <div style="display:flex;gap:8px">
+            <button class="btn btn-primary" onClick="{{ sendReview }}" style="flex:1">Ask this</button>
+            <button onClick="{{ redoReview }}" style="flex:none;background:transparent;border:1px solid var(--color-divider);border-radius:var(--radius-md);cursor:pointer;padding:10px 13px;font-family:var(--font-heading);font-size:12.5px">Say it again</button>
+            <button onClick="{{ dropReview }}" style="flex:none;background:transparent;border:1px solid var(--color-divider);border-radius:var(--radius-md);cursor:pointer;padding:10px 13px;font-family:var(--font-heading);font-size:12.5px">Never mind</button>
+          </div>
+        </div>
+        <div style="display:{{ blockedRowShow }};flex-direction:column;gap:10px">
+          <div style="display:flex;align-items:baseline;gap:8px">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="var(--color-neutral-600)" stroke-width="1.6" stroke-linecap="round" style="flex:none;transform:translateY(2px)"><path d="M11 5L6 9H3v6h3l5 4V5z"></path><path d="M22 9l-6 6M16 9l6 6"></path></svg>
+            <div>
+              <div style="font-family:var(--font-heading);font-size:10px;letter-spacing:.17em;text-transform:uppercase;color:var(--color-neutral-600)">Microphone unavailable here</div>
+              <p style="margin:5px 0 0;font-size:13.5px;line-height:1.55;color:var(--color-neutral-700)">{{ blockedWhy }}</p>
+            </div>
+          </div>
+          <div style="display:flex;gap:8px">
+            <button class="btn btn-primary" onClick="{{ openTab }}" style="flex:1">Open in a tab to talk</button>
+            <button onClick="{{ openType }}" style="flex:none;background:transparent;border:1px solid var(--color-divider);border-radius:var(--radius-md);cursor:pointer;padding:10px 13px;font-family:var(--font-heading);font-size:12.5px">Type it</button>
+            <button onClick="{{ playSample }}" style="flex:none;background:transparent;border:1px solid var(--color-divider);border-radius:var(--radius-md);cursor:pointer;padding:10px 13px;font-family:var(--font-heading);font-size:12.5px">Sample</button>
+          </div>
+        </div>
+        <div style="display:{{ typeRowShow }};gap:8px;align-items:center">
+          <input ref="{{ typedRef }}" value="{{ typed }}" onChange="{{ onTyped }}" onKeyDown="{{ onTypedKey }}" placeholder="type your question" style="flex:1;min-width:0;font-family:var(--font-body);font-size:14.5px;padding:14px;border:1px solid var(--color-accent-300);border-radius:var(--radius-md);background:#fbfaf8;color:var(--color-text);outline:none">
+          <button class="btn btn-primary" onClick="{{ sendTyped }}" style="flex:none;padding:13px 14px">Ask</button>
+          <button onClick="{{ closeType }}" style="flex:none;background:transparent;border:1px solid var(--color-divider);border-radius:var(--radius-md);cursor:pointer;padding:13px 11px;font-family:var(--font-heading);font-size:12px">Voice</button>
+        </div>
+      </div>
+    </div>
+    </sc-if>
+
+    <sc-if value="{{ isVideo }}" hint-placeholder-val="{{ false }}">
+    <div style="height:100%;box-sizing:border-box;background:var(--color-bg);display:flex;flex-direction:column;padding-top:var(--pt)">
+      <div style="padding:0 26px">
+        <div style="font-family:var(--font-heading);font-size:11px;letter-spacing:.24em;text-transform:uppercase;color:var(--color-accent-700)">From a video</div>
+        <h1 style="font-size:31px;font-weight:400;line-height:1.1;margin:14px 0 0">Paste the link.<br>I'll read it first.</h1>
+        <div style="display:flex;gap:8px;margin-top:18px">
+          <input value="{{ ytUrl }}" onChange="{{ onYt }}" placeholder="youtube.com/watch?v=…" style="flex:1;min-width:0;font-family:var(--font-body);font-size:13px;padding:12px;border:1px solid var(--color-divider);border-radius:var(--radius-md);background:#fbfaf8;color:var(--color-text);outline:none">
+          <button class="btn btn-primary" onClick="{{ runYt }}" style="flex:none">{{ ytBtn }}</button>
+        </div>
+      </div>
+
+      <sc-if value="{{ ytIdle }}" hint-placeholder-val="{{ true }}">
+        <div style="flex:1;margin:26px 26px 0;padding-top:18px;border-top:1px solid var(--color-divider)">
+          <p style="font-size:13.5px;line-height:1.7;color:var(--color-neutral-700);text-align:justify;margin:0">A video is fourteen minutes at somebody else's pace. I read the transcript, break it into what it actually teaches, and then we take any piece of it onto the sheet — at yours.</p>
+          <button onClick="{{ pasteDemo }}" style="margin-top:14px;cursor:pointer;background:transparent;border:1px solid var(--color-divider);border-radius:var(--radius-md);padding:9px 12px;font-family:var(--font-heading);font-size:12.5px;color:var(--color-text)">Paste an example link</button>
+        </div>
+      </sc-if>
+
+      <sc-if value="{{ ytBusy }}" hint-placeholder-val="{{ false }}">
+        <div style="flex:1;margin:26px 26px 0;padding-top:16px;border-top:1px solid var(--color-divider)">
+          <sc-for list="{{ ytSteps }}" as="s" hint-placeholder-count="4">
+            <div style="display:flex;gap:12px;align-items:baseline;padding:9px 0">
+              <span style="font-family:var(--font-heading);font-size:12px;color:{{ s.color }};min-width:14px">{{ s.mark }}</span>
+              <span style="font-size:14.5px;color:{{ s.color }}">{{ s.label }}</span>
+            </div>
+          </sc-for>
+        </div>
+      </sc-if>
+
+      <sc-if value="{{ ytDone }}" hint-placeholder-val="{{ false }}">
+        <div class="pane" style="flex:1;overflow:auto;margin-top:22px">
+          <div style="margin:0 26px 16px" class="plate"><image-slot id="yt-thumb" shape="rect" fit="cover" placeholder="Drop the video's thumbnail" style="width:100%;aspect-ratio:16/9"></image-slot></div>
+          <div style="padding:0 26px">
+            <div style="font-family:var(--font-heading);font-size:19px">{{ ytTitle }}</div>
+            <div style="font-size:12px;color:var(--color-neutral-600);margin-top:4px;font-variant-numeric:tabular-nums">{{ ytMeta }}</div>
+          </div>
+          <div style="margin-top:18px">
+            <sc-for list="{{ chapters }}" as="c" hint-placeholder-count="4">
+              <button onClick="{{ c.go }}" style="width:100%;text-align:left;background:transparent;border:0;border-top:1px solid var(--color-divider);padding:14px 26px;cursor:pointer;display:flex;gap:13px;align-items:baseline;font-family:var(--font-body)">
+                <span style="font-family:var(--font-heading);font-size:12px;font-variant-numeric:tabular-nums;color:var(--color-accent-700);min-width:32px">{{ c.time }}</span>
+                <span style="flex:1">
+                  <span style="display:block;font-family:var(--font-heading);font-size:17px">{{ c.title }}</span>
+                  <span style="display:block;font-size:12px;color:var(--color-neutral-600);margin-top:3px">{{ c.note }}</span>
+                </span>
+                <span style="flex:none;font-family:var(--font-heading);font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:var(--color-accent-700);border:1px solid var(--color-accent-300);border-radius:999px;padding:3px 8px">Explain</span>
+              </button>
+            </sc-for>
+          </div>
+        </div>
+      </sc-if>
+
+      <div style="border-top:1px solid var(--color-divider);display:flex;padding:12px 20px var(--pb);gap:6px">
+        <sc-for list="{{ tabs }}" as="t" hint-placeholder-count="4">
+          <button onClick="{{ t.go }}" style="flex:1;background:transparent;border:0;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:6px;padding:4px 0;font-family:var(--font-heading);font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:{{ t.color }}">
+            <span style="width:22px;height:1px;background:{{ t.rule }}"></span>
+            {{ t.label }}
+          </button>
+        </sc-for>
+      </div>
+    </div>
+    </sc-if>
+
+    <sc-if value="{{ isBook }}" hint-placeholder-val="{{ false }}">
+    <div style="height:100%;box-sizing:border-box;background:var(--color-bg);display:flex;flex-direction:column;padding-top:var(--pt)">
+      <div style="padding:0 26px">
+        <div style="font-family:var(--font-heading);font-size:11px;letter-spacing:.24em;text-transform:uppercase;color:var(--color-accent-700)">Notebook</div>
+        <h1 style="font-size:33px;font-weight:400;line-height:1.08;margin:14px 0 0">Every sheet<br>we've written</h1>
+      </div>
+      <div class="pane" style="flex:1;overflow:auto;margin-top:22px">
+        <div style="display:{{ notebookEmpty }};padding:4px 26px">
+          <p style="margin:0;font-size:14px;line-height:1.65;color:var(--color-neutral-700);text-align:justify">Empty for now. Every sheet you finish lands here — spoken lessons and the ones pulled out of videos — and stays on this phone.</p>
+        </div>
+        <sc-for list="{{ notebook }}" as="g" hint-placeholder-count="2">
+          <div>
+            <div style="padding:10px 26px 8px;font-family:var(--font-heading);font-size:10px;letter-spacing:.2em;text-transform:uppercase;color:var(--color-neutral-500);background:var(--color-neutral-100)">{{ g.when }}</div>
+            <sc-for list="{{ g.items }}" as="i" hint-placeholder-count="2">
+              <button onClick="{{ i.go }}" style="width:100%;text-align:left;background:transparent;border:0;border-top:1px solid var(--color-divider);padding:14px 26px;cursor:pointer;display:flex;gap:13px;align-items:baseline;font-family:var(--font-body)">
+                <span style="flex:1">
+                  <span style="display:block;font-family:var(--font-heading);font-size:18px">{{ i.title }}</span>
+                  <span style="display:block;font-size:12px;color:var(--color-neutral-600);margin-top:3px">{{ i.meta }}</span>
+                </span>
+                <span style="flex:none;font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:var(--color-neutral-600)">{{ i.src }}</span>
+              </button>
+            </sc-for>
+          </div>
+        </sc-for>
+      </div>
+      <div style="border-top:1px solid var(--color-divider);display:flex;padding:12px 20px var(--pb);gap:6px">
+        <sc-for list="{{ tabs }}" as="t" hint-placeholder-count="4">
+          <button onClick="{{ t.go }}" style="flex:1;background:transparent;border:0;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:6px;padding:4px 0;font-family:var(--font-heading);font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:{{ t.color }}">
+            <span style="width:22px;height:1px;background:{{ t.rule }}"></span>
+            {{ t.label }}
+          </button>
+        </sc-for>
+      </div>
+    </div>
+    </sc-if>
+
+    <sc-if value="{{ isYou }}" hint-placeholder-val="{{ false }}">
+    <div style="height:100%;box-sizing:border-box;background:var(--color-bg);display:flex;flex-direction:column;padding-top:var(--pt)">
+      <div style="padding:0 26px">
+        <div style="font-family:var(--font-heading);font-size:11px;letter-spacing:.24em;text-transform:uppercase;color:var(--color-accent-700)">Settings</div>
+        <h1 style="font-size:33px;font-weight:400;line-height:1.08;margin:14px 0 0">How I sound</h1>
+      </div>
+      <div class="pane" style="flex:1;overflow:auto;margin-top:24px">
+        <div style="padding:0 26px 20px">
+          <div style="font-family:var(--font-heading);font-size:10px;letter-spacing:.19em;text-transform:uppercase;color:var(--color-neutral-600);margin-bottom:11px">Manner</div>
+          <div style="display:flex;gap:0;border:1px solid var(--color-divider);border-radius:var(--radius-md);overflow:hidden">
+            <sc-for list="{{ tones }}" as="o" hint-placeholder-count="3">
+              <button onClick="{{ o.pick }}" style="flex:1;cursor:pointer;border:0;border-left:1px solid {{ o.edge }};padding:11px 4px;font-family:var(--font-heading);font-size:12.5px;background:{{ o.bg }};color:{{ o.fg }}">{{ o.label }}</button>
+            </sc-for>
+          </div>
+          <p style="margin:12px 0 0;font-size:13.5px;font-style:italic;line-height:1.6;color:var(--color-neutral-700)">{{ toneSample }}</p>
+        </div>
+        <div style="border-top:1px solid var(--color-divider);padding:18px 26px">
+          <div style="display:flex;justify-content:space-between;align-items:baseline">
+            <div style="font-family:var(--font-heading);font-size:10px;letter-spacing:.19em;text-transform:uppercase;color:var(--color-neutral-600)">Speaking pace</div>
+            <span style="font-size:12px;font-variant-numeric:tabular-nums;color:var(--color-neutral-700)">{{ paceLabel }}</span>
+          </div>
+          <input type="range" min="55" max="170" step="5" value="{{ pace }}" onChange="{{ onPace }}" style="width:100%;margin-top:12px;accent-color:var(--color-accent)">
+        </div>
+        <div style="border-top:1px solid var(--color-divider);padding:18px 26px">
+          <sc-for list="{{ toggles }}" as="t" hint-placeholder-count="3">
+            <button onClick="{{ t.flip }}" style="width:100%;background:transparent;border:0;cursor:pointer;display:flex;gap:14px;align-items:center;padding:10px 0;text-align:left;font-family:var(--font-body)">
+              <span style="flex:1">
+                <span style="display:block;font-size:14.5px">{{ t.label }}</span>
+                <span style="display:block;font-size:12px;color:var(--color-neutral-600);margin-top:2px">{{ t.note }}</span>
+              </span>
+              <span style="flex:none;width:38px;height:20px;border-radius:999px;border:1px solid var(--color-accent);background:{{ t.trackBg }};position:relative">
+                <span style="position:absolute;top:2px;left:{{ t.knobLeft }};width:14px;height:14px;border-radius:50%;background:{{ t.knobBg }};transition:left .16s"></span>
+              </span>
+            </button>
+          </sc-for>
+        </div>
+        <div style="border-top:1px solid var(--color-divider);padding:18px 26px 26px">
+          <p style="margin:0;font-size:13px;line-height:1.65;color:var(--color-neutral-700);text-align:justify">{{ memoryLine }}</p>
+          <button onClick="{{ forgetAll }}" style="margin-top:13px;cursor:pointer;background:transparent;border:1px solid var(--color-divider);border-radius:var(--radius-md);padding:9px 12px;font-family:var(--font-heading);font-size:12.5px;color:var(--color-neutral-700)">{{ forgetLabel }}</button>
+        </div>
+      </div>
+      <div style="border-top:1px solid var(--color-divider);display:flex;padding:12px 20px var(--pb);gap:6px">
+        <sc-for list="{{ tabs }}" as="t" hint-placeholder-count="4">
+          <button onClick="{{ t.go }}" style="flex:1;background:transparent;border:0;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:6px;padding:4px 0;font-family:var(--font-heading);font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:{{ t.color }}">
+            <span style="width:22px;height:1px;background:{{ t.rule }}"></span>
+            {{ t.label }}
+          </button>
+        </sc-for>
+      </div>
+    </div>
+    </sc-if>
+    </div>
+
+  </x-import>
+</div>
+
+<div style="width:340px;padding-top:36px">
+  <h2 style="font-family:var(--font-heading);font-size:23px;font-weight:400;margin:0">Reading of the brief</h2>
+  <div style="height:1px;background:var(--color-divider);margin:14px 0 16px"></div>
+  <p style="font-size:13.5px;line-height:1.68;text-align:justify;margin:0 0 12px">The centre of the idea is that speech becomes a page, so the sheet <em>is</em> the app: one sheet of paper that fills in a word behind the voice. The word being spoken is lit in gold; everything already said stays readable above it. Nothing is a chat bubble.</p>
+  <p style="font-size:13.5px;line-height:1.68;text-align:justify;margin:0 0 12px">Prose types itself word by word; diagrams draw themselves stroke by stroke — the two ink behaviours you picked, split by what each is good for. Interruptions land in the same sheet as gold margin notes at the point the lesson had reached, so a doubt becomes part of the page instead of a thread beside it. Hold the mic, or tap the keyboard icon to type — both work.</p>
+  <p style="font-size:13.5px;line-height:1.68;text-align:justify;margin:0 0 12px">A YouTube link is treated as a source to be read, not played: transcript in, teachable pieces out, each openable as its own sheet at your pace.</p>
+  <p style="font-size:13.5px;line-height:1.68;text-align:justify;margin:0 0 16px">Memory stays invisible, as you asked. There is no profile screen and no streak — it shows up only as a changed greeting, a manner setting, and the fact that lessons start where you like to start. Settings says plainly what is remembered, and lets you drop it.</p>
+  <p style="font-size:13.5px;line-height:1.68;text-align:justify;margin:0 0 16px">The lesson now carries a working experiment rather than a picture of one. Halfway down the Force sheet the trolley is yours: set the push and the mass, let it go, and watch the distance mark itself off against the metre scale. Friction can be switched on, at which point too small a push moves nothing at all — and the caption explains why in the tutor's own voice. It runs itself once when the lesson reaches it, then waits for you.</p>
+  <h2 style="font-family:var(--font-heading);font-size:16px;font-weight:600;margin:0 0 8px">Voice, both ways</h2>
+  <p style="font-size:13.5px;line-height:1.68;text-align:justify;margin:0 0 16px">Out: the tutor reads the sheet aloud in your device's own voice, and the gold highlight is driven by the speech itself, not a guessed timer. In: the mic works two ways — hold it down while you speak, or tap once and it stays open until you tap again. The bars under the line are your actual input level, so you can see it hearing you, and the words appear as you say them. Before anything is answered you get the transcript back to correct: fix a misheard word, say it again, or drop it. It no longer pretends when it cannot hear: if the mic is unavailable it says exactly why and offers the three things that do work — open in a browser tab and allow the mic, type the question, or play a sample. Note that this preview window itself denies microphone access, so talking has to be tried in a tab.</p>
+  <h2 style="font-family:var(--font-heading);font-size:16px;font-weight:600;margin:0 0 8px">Try it</h2>
+  <ul style="font-size:13px;line-height:1.75;padding-left:18px;margin:0 0 16px;color:var(--color-neutral-800)">
+    <li>Begin → <em>Force</em>, then let it talk.</li>
+    <li>Scroll to <em>Push it yourself</em> and drag the two sliders.</li>
+    <li>Hold the mic and ask a real question out loud.</li>
+    <li>Video tab → paste an example link → open a chapter.</li>
+  </ul>
+  <h2 style="font-family:var(--font-heading);font-size:16px;font-weight:600;margin:0 0 8px">Now working end to end</h2>
+  <p style="font-size:13.5px;line-height:1.68;text-align:justify;margin:0 0 12px">Search takes any topic, not a fixed list: type <em>Ohm's law</em> or <em>photosynthesis</em>, and the sheet is written for that topic in the manner you chose at the start, then read aloud in the same way. Video chapters go through the same door, each one becoming its own sheet with the timestamp it came from. Finished sheets land in the notebook and survive a reload, along with your manner, pace and question count — that is the memory, kept quiet, with one button in Settings to wipe it.</p>
+  <p style="font-size:13.5px;line-height:1.68;text-align:justify;margin:0 0 16px">The toggle above the phone swaps between the iPhone and Android frames; the screens read from the frame's own safe areas rather than fixed offsets, so both are the same build.</p>
+  <p style="font-size:12.5px;line-height:1.65;color:var(--color-neutral-600);margin:0">Still open: the two photograph slots are empty because I can't generate photographs — drop your own on and they stick. The microphone needs a real browser tab, as noted. Say the word and I'll do the variation rounds on sheet layout, home entry and mic UI.</p>
+</div>
+
+</section>
+
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props="{&quot;$preview&quot;:{&quot;width&quot;:880,&quot;height&quot;:980}}">
+class Component extends DCLogic {
+  state = {
+    screen: 'onboard', style: 'example', query: '', topic: 'force',
+    blocks: [], bi: 0, wi: 0, playing: false, listening: false, heard: '',
+    lastAsked: '', iq: 0, typing: false, typed: '', quizPick: -1,
+    locked: false, level: 0, review: '', blocked: '',
+    ytUrl: '', ytStage: 'idle', ytStep: 0, tone: 'Warm', pace: 95, sound: true,
+    toggles: { hl: true, ink: true, notes: true }, forgot: false, thinking: false, micNote: '',
+    sim: { F: 6, M: 2, x: 0, v: 0, fric: false, run: false },
+    device: 'ios', writing: '', genFail: '', done: [], asked: 0,
+    titleOverride: '', metaOverride: '',
+  };
+
+  lessons = Object.assign({}, Chalk.Lessons);
+  gen = {};
+
+  componentDidMount() {
+    this.agent = Chalk.boot(this);
+    Chalk.__agent = this.agent;
+    this.hist = Chalk.Processing.history(Chalk.Tuning.vad.bars);
+    this.loadProfile();
+    if (!Chalk.TTS.available()) { this.setState({ sound: false, noVoice: true }); return; }
+    Chalk.TTS.prime();
+    window.speechSynthesis.onvoiceschanged = () => this.forceUpdate();
+  }
+
+  componentWillUnmount() {
+    this.halt();
+    this.stopMeter();
+    if (this.rec) this.rec.abort();
+    this.tasks().clearAll();
+  }
+
+  componentDidUpdate() {
+    const s = this.state;
+    if (this.sheet && s.playing) this.sheet.scrollTop = this.sheet.scrollHeight;
+    if (s.sim.run && !this.tasks().has('sim')) this.simGo();
+    const cur = s.blocks[s.bi];
+    if (cur && cur.k === 'sim' && s.playing && !s.sim.run && s.sim.x === 0) this.simPatch({ run: true });
+    Chalk.System.applySafeArea(s.device);
+  }
+
+  tasks() { return this.agent ? this.agent.tasks : (this._tasks = this._tasks || new Chalk.Tasks.Tasks()); }
+  cancel() { return this.agent ? this.agent.cancel : (this._cancel = this._cancel || new Chalk.Cancel.Cancellation()); }
+  emit(name, payload) { if (this.agent) this.agent.bus.emit(name, payload); }
+  tool(name, input) { if (this.agent && this.agent.registry.has(name)) return this.agent.registry.run(name, input); }
+
+  loadProfile() {
+    const p = Chalk.Profile.load();
+    if (!p) return;
+    this.gen = p.gen || {};
+    Object.keys(this.gen).forEach(k => { this.lessons[k] = this.gen[k]; });
+    const patch = { done: p.done || [] };
+    ['style', 'tone', 'pace', 'sound', 'asked'].forEach(k => { if (p[k] !== undefined) patch[k] = p[k]; });
+    if (patch.done.length) patch.screen = 'home';
+    this.setState(patch);
+  }
+  saveProfile() { Chalk.Profile.save(this.state, this.gen); }
+  remember(entry) {
+    this.emit('lesson.finished', entry);
+    this.setState({ done: Chalk.Profile.remember(this.state.done, entry) }, () => this.saveProfile());
+  }
+
+  canSpeak() { return Chalk.TTS.available() && !!this.state.sound; }
+  wordMs() { return Chalk.TTS.msPerWord(this.state.pace, this.canSpeak()); }
+
+  stop() { this.tasks().clear('reveal'); this.tasks().clear('hold'); }
+  cancelVoice() { this.cancel().cancel(); Chalk.Playback.cancel(); }
+  halt() { this.stop(); this.stopHear(); this.cancelVoice(); }
+  run() { this.tasks().interval('reveal', () => this.tick(), this.wordMs()); }
+  play() { this.stop(); this.cancelVoice(); if (this.canSpeak()) this.speakBlock(); else this.run(); }
+
+  tick() {
+    const s = this.state;
+    const step = Chalk.Orchestrator.tick(s.blocks, s.bi, s.wi, this.canSpeak());
+    if (step.action === 'word') { this.setState({ wi: step.wi }); return; }
+    if (step.action === 'block') { this.setState({ bi: step.bi, wi: 0 }); return; }
+    this.stop();
+    if (step.action === 'finish') this.finish();
+    else if (step.action === 'stop') this.setState({ playing: false });
+  }
+
+  speakBlock() {
+    const s = this.state, b = s.blocks[s.bi];
+    if (!b) { this.setState({ playing: false }); return; }
+    const my = this.cancel().token();
+    const plan = Chalk.Orchestrator.speech(b);
+    this.run();
+    if (b.k === 'sim') this.simPatch({ x: 0, v: 0, run: true });
+    if (!plan.speak) {
+      this.tasks().timeout('hold', () => { if (this.cancel().valid(my)) this.next(); }, plan.hold);
+      return;
+    }
+    Chalk.TTS.say(plan.text, {
+      rate: Chalk.TTS.rate(s.pace),
+      onWord: wi => { if (this.cancel().valid(my)) this.setState({ wi: wi }); },
+      onEnd: () => { if (this.cancel().valid(my)) this.next(); },
+      onError: () => { if (this.cancel().valid(my)) { this.setState({ sound: false, noVoice: true }); this.run(); } },
+    });
+  }
+
+  next() {
+    this.stop();
+    const s = this.state;
+    if (s.bi + 1 >= s.blocks.length) { this.finish(); return; }
+    this.setState({ bi: s.bi + 1, wi: 0 }, () => { if (this.canSpeak()) this.speakBlock(); else this.run(); });
+  }
+
+  finish() {
+    const s = this.state;
+    this.cancelVoice();
+    this.setState({ bi: s.blocks.length, wi: 0, playing: false });
+    const L = this.lessons[s.topic];
+    if (L) this.remember(Chalk.Context.entry(s, L));
+  }
+
+  open(topic, title, meta) {
+    const L = this.lessons[topic] || this.lessons.force;
+    this.emit('lesson.start', topic);
+    this.setState({
+      screen: 'lesson', topic: topic, blocks: L.blocks.slice(), bi: 0, wi: 0, playing: true,
+      quizPick: -1, iq: 0, lastAsked: '', typing: false, typed: '', review: '', blocked: '',
+      writing: '', genFail: '', titleOverride: title || '', metaOverride: meta || '',
+    });
+    this.tasks().timeout('start', () => this.play(), 60);
+  }
+
+  async openTopic(query, context, metaHint) {
+    const q = String(query || '').trim();
+    if (!q) return;
+    const key = Chalk.Reasoning.matchTopic(q);
+    if (key && !context) { this.open(key); return; }
+    const id = 'gen:' + q.toLowerCase();
+    if (this.gen[id]) { this.lessons[id] = this.gen[id]; this.open(id, '', metaHint); return; }
+    this.halt();
+    this.emit('model.writing', q);
+    this.setState({
+      screen: 'lesson', topic: 'force', blocks: [], bi: 0, wi: 0, playing: false, quizPick: -1,
+      review: '', blocked: '', writing: q, genFail: '', titleOverride: q, metaOverride: metaHint || 'Writing your sheet',
+    });
+    const L = await Chalk.Reasoning.writeLesson(q, context, this.state);
+    if (!L) { this.emit('model.failed', q); this.setState({ writing: '', genFail: q }); return; }
+    if (metaHint) L.meta = metaHint;
+    this.gen[id] = L;
+    this.lessons[id] = L;
+    this.setState({ writing: '', titleOverride: '', metaOverride: '' }, () => { this.open(id); this.saveProfile(); });
+  }
+
+  splice(q, a) {
+    const at = Math.min(this.state.bi + 1, this.state.blocks.length);
+    let blocks = Chalk.Context.withNote(this.state.blocks, at, q);
+    blocks = Chalk.Context.withAnswer(blocks, at + 1, a);
+    this.setState({ blocks: blocks, bi: at, wi: 0, lastAsked: q, playing: true, listening: false, heard: '', typing: false, typed: '' }, () => this.play());
+  }
+
+  ask(q) { this.answer(q); }
+
+  async answer(q) {
+    const L = this.lessons[this.state.topic] || this.lessons.force;
+    const at = Math.min(this.state.bi + 1, this.state.blocks.length);
+    this.halt();
+    this.emit('lesson.interrupted', q);
+    this.setState({
+      blocks: Chalk.Context.withNote(this.state.blocks, at, q), bi: at, wi: 0,
+      lastAsked: q, thinking: true, playing: false, heard: '', typing: false, typed: '',
+    });
+    let text = await Chalk.Reasoning.answer(q, L);
+    if (!text) text = 'Hold that one for a moment — it sits just after this bit. Let me finish the thought and I will come back to it properly.';
+    this.setState({
+      blocks: Chalk.Context.withAnswer(this.state.blocks, this.state.bi + 1, text),
+      thinking: false, playing: true, asked: this.state.asked + 1,
+    }, () => { this.next(); this.saveProfile(); });
+  }
+
+  simPatch(patch) { this.setState({ sim: Object.assign({}, this.state.sim, patch) }); }
+  simGo() { this.simTs = 0; this.tasks().frame('sim', t => this.simStep(t)); }
+  simHalt() { this.tasks().clear('sim'); }
+  simStep(ts) {
+    const sm = this.state.sim;
+    if (!sm.run) return;
+    const dt = this.simTs ? (ts - this.simTs) / 1000 : 0.016;
+    this.simTs = ts;
+    const next = Chalk.Simulation.step(sm, dt);
+    this.setState({ sim: next });
+    if (next.run) this.tasks().frame('sim', t => this.simStep(t));
+  }
+  simToggle() {
+    const sm = this.state.sim;
+    const again = sm.x >= Chalk.Tuning.sim.maxM - 0.1;
+    this.setState({ sim: Object.assign({}, sm, again ? { x: 0, v: 0, run: true } : { run: !sm.run }) }, () => {
+      if (this.state.sim.run) this.simGo(); else this.simHalt();
+    });
+  }
+  simReset() { this.simHalt(); this.simPatch({ x: 0, v: 0, run: false }); }
+  simFriction() { this.simPatch({ fric: !this.state.sim.fric }); }
+
+  stopHear() { this.tasks().clear('sample'); }
+
+  fakeHear() {
+    const L = this.lessons[this.state.topic] || this.lessons.force;
+    const asks = (L.asks && L.asks.length) ? L.asks : this.lessons.force.asks;
+    const ask = asks[this.state.iq % asks.length];
+    const words = ask.q.split(' ');
+    let i = 0;
+    this.pending = ask;
+    this.setState({ listening: true, heard: '' });
+    this.tasks().interval('sample', () => {
+      i += 1;
+      this.setState({ heard: words.slice(0, i).join(' ') });
+      if (i >= words.length) this.stopHear();
+    }, 130);
+  }
+
+  async beginListen() {
+    this.halt();
+    this.pending = null;
+    if (!Chalk.STT.supported() || !Chalk.Microphone.supported()) { this.setState({ blocked: 'unsupported', playing: false }); return; }
+    this.setState({ listening: true, locked: false, playing: false, heard: '', review: '', blocked: '' });
+    let stream = null;
+    try { stream = await Chalk.Microphone.open(); }
+    catch (e) {
+      this.emit('mic.failed', e && e.name);
+      this.setState({ listening: false, locked: false, blocked: Chalk.Errors.fromMedia(e) });
+      return;
+    }
+    if (!this.state.listening) { Chalk.Microphone.stop(stream); return; }
+    this.attachMeter(stream);
+    this.rec = Chalk.STT.start({
+      onHeard: heard => this.setState({ heard: heard }),
+      onError: (code, partial) => {
+        this.rec = null;
+        this.stopMeter();
+        if (partial && partial.length > 2) { this.setState({ listening: false, locked: false, review: partial }); return; }
+        this.emit('stt.failed', code);
+        this.setState({ listening: false, locked: false, blocked: code });
+      },
+      onDone: heard => {
+        this.rec = null;
+        this.stopMeter();
+        this.setState({ listening: false, locked: false, review: heard.length > 2 ? heard : '' });
+      },
+    });
+    if (!this.rec) { this.stopMeter(); this.setState({ listening: false, blocked: 'unsupported' }); }
+  }
+
+  endListen() {
+    if (this.rec) { this.rec.stop(); return; }
+    this.stopHear();
+    this.stopMeter();
+    const q = String(this.state.heard || '').trim();
+    this.setState({ listening: false, locked: false, review: q.length > 2 ? q : '' });
+  }
+
+  attachMeter(stream) {
+    this.stream = stream;
+    this.meter = Chalk.Microphone.meter(stream);
+    this.hist = Chalk.Processing.history(Chalk.Tuning.vad.bars);
+    if (!this.meter) return;
+    let n = 0;
+    const loop = () => {
+      if (!this.meter) return;
+      const level = Chalk.Processing.level(this.meter.read(), Chalk.Tuning.vad.gain);
+      this.hist.push(level);
+      n += 1;
+      if (n % 2 === 0) this.setState({ level: level });
+      this.tasks().frame('meter', loop);
+    };
+    this.tasks().frame('meter', loop);
+  }
+
+  stopMeter() {
+    this.tasks().clear('meter');
+    if (this.meter) { this.meter.close(); this.meter = null; }
+    Chalk.Microphone.stop(this.stream);
+    this.stream = null;
+    this.hist = Chalk.Processing.history(Chalk.Tuning.vad.bars);
+    if (this.state.level) this.setState({ level: 0 });
+  }
+
+  renderVals() {
+    const s = this.state, L = this.lessons[s.topic] || this.lessons.force;
+    const hlOn = s.toggles.hl;
+    const acc = 'var(--color-accent)', accEdge = 'var(--color-accent-300)';
+    const tint = 'var(--color-accent-100)', ink = 'var(--color-text)';
+    const mute = 'var(--color-neutral-600)', line = 'var(--color-divider)';
+    const sm = s.sim, simAcc = Chalk.Simulation.accel(sm);
+
+    const view = Chalk.Context.view(s.blocks, s.bi, s.wi, { highlight: hlOn, ink: s.toggles.ink })
+      .map(v => Object.assign(v, { hl: hlOn ? tint : 'transparent' }));
+
+    const finished = s.bi >= s.blocks.length && s.blocks.length > 0;
+    const q = L.quiz || { q: '', opts: [], correct: 0, good: '', bad: '' };
+    const picked = s.quizPick;
+    const seeded = [
+      { title: 'Force', meta: 'Class 9 · Laws of motion', src: 'Spoken', topic: 'force' },
+      { title: 'Deep learning', meta: 'Foundations · How training works', src: 'Spoken', topic: 'dl' },
+    ];
+    const shelf = s.done.length ? s.done : seeded;
+
+    const tab = (label, key) => ({
+      label, go: () => this.setState({ screen: key }),
+      color: s.screen === key ? 'var(--color-accent-700)' : mute,
+      rule: s.screen === key ? acc : 'transparent',
+    });
+
+    const toneCopy = {
+      Plain: 'A force changes motion. Here is the definition, then two worked examples.',
+      Warm: 'Push a book and it slides. Hold that picture — the whole chapter is about what your hand did to it.',
+      Blunt: 'Forget the words for a second. Push. Something changed. That change is the only thing being measured.',
+    };
+
+    const tg = (key, label, note) => ({
+      label, note, flip: () => this.setState({ toggles: Object.assign({}, s.toggles, { [key]: !s.toggles[key] }) }),
+      trackBg: s.toggles[key] ? acc : 'transparent',
+      knobBg: s.toggles[key] ? '#fbfaf8' : 'var(--color-accent-400)',
+      knobLeft: s.toggles[key] ? '20px' : '2px',
+    });
+
+    return {
+      isOnboard: s.screen === 'onboard', isHome: s.screen === 'home', isLesson: s.screen === 'lesson',
+      isVideo: s.screen === 'video', isBook: s.screen === 'book', isYou: s.screen === 'you',
+      tabs: [tab('Learn', 'home'), tab('Video', 'video'), tab('Notebook', 'book'), tab('You', 'you')],
+
+      styles: ['example', 'rule', 'exam'].map(k => {
+        const on = s.style === k;
+        const copy = {
+          example: ['With something I can picture', 'A real object first, the rule after.'],
+          rule: ['With the definition', 'Say it precisely, then show me.'],
+          exam: ['With what gets asked', 'Shape it around the paper.'],
+        }[k];
+        return { label: copy[0], note: copy[1], pick: () => this.setState({ style: k }, () => this.saveProfile()), bg: on ? tint : 'transparent', border: on ? acc : line, fg: on ? 'var(--color-accent-800)' : ink };
+      }),
+      finishOnboard: () => this.setState({ screen: 'home' }, () => this.saveProfile()),
+
+      devices: ['iPhone', 'Android'].map((label, i) => {
+        const key = i === 0 ? 'ios' : 'android';
+        return { label, pick: () => this.setState({ device: key }), edge: i === 0 ? 'transparent' : line,
+          bg: s.device === key ? tint : 'transparent', fg: s.device === key ? 'var(--color-accent-800)' : ink };
+      }),
+      frameName: Chalk.System.frame(s.device).component,
+      frameW: Chalk.System.frame(s.device).width,
+      frameH: Chalk.System.frame(s.device).height,
+
+      greeting: Chalk.Profile.greeting(s.done, s.style, s.forgot),
+      query: s.query,
+      onQuery: e => this.setState({ query: e.target.value }),
+      onQueryKey: e => { if (e.key === 'Enter' && s.query.trim()) { const t = s.query.trim(); this.setState({ query: '' }); this.openTopic(t); } },
+      runQuery: () => { const t = String(s.query || '').trim(); if (t) { this.setState({ query: '' }); this.openTopic(t); } },
+      queryReady: s.query.trim() ? 1 : 0.25,
+      suggestions: [
+        { label: 'Force', go: () => this.open('force') },
+        { label: 'Deep learning', go: () => this.open('dl') },
+        { label: 'Newton\u2019s third law', go: () => this.openTopic('Newton\u2019s third law', 'Class 9 physics, follows on from F = ma') },
+        { label: 'Photosynthesis', go: () => this.openTopic('Photosynthesis') },
+      ],
+      sheetCount: s.done.length ? s.done.length + ' sheets' : 'nothing yet',
+      shelfLabel: s.done.length ? 'Where we left off' : 'Start here',
+      recents: shelf.slice(0, 6).map((d, i) => ({
+        n: String(shelf.length - i).padStart(2, '0'),
+        title: d.title, meta: d.meta,
+        go: () => { if (this.lessons[d.topic]) this.open(d.topic, d.title, d.meta); else this.openTopic(d.title, null, d.meta); },
+      })),
+
+      writingShow: s.writing ? 'block' : 'none',
+      writingWhat: s.writing,
+      genFailShow: s.genFail ? 'block' : 'none',
+      genFailWhat: s.genFail,
+      retryGen: () => { const t = s.genFail; this.setState({ genFail: '' }); this.openTopic(t); },
+      quizShow: (finished && L.quiz) ? 'block' : 'none',
+
+      lessonTitle: s.titleOverride || L.title,
+      lessonMeta: s.metaOverride || L.meta,
+      goHome: () => { this.halt(); this.setState({ screen: 'home', playing: false }); },
+      soundOn: s.sound, soundOff: !s.sound,
+      soundLabel: s.sound ? 'Mute' : 'Unmute',
+      toggleSound: () => this.setState({ sound: !s.sound }, () => {
+        if (this.state.playing) this.play(); else this.cancelVoice();
+      }),
+      sheetRef: el => { this.sheet = el; },
+      view, finished,
+      voiceOpacity: s.playing ? 1 : 0.18,
+      playLabel: s.playing ? 'Pause' : finished ? 'Again' : 'Play',
+      togglePlay: () => {
+        if (finished) { this.open(s.topic, s.titleOverride, s.metaOverride); return; }
+        if (s.playing) { this.halt(); this.setState({ playing: false }); }
+        else { this.setState({ playing: true }, () => this.play()); }
+      },
+
+      voiceRowShow: (s.typing || s.review || s.blocked) ? 'none' : 'flex',
+      typeRowShow: s.typing ? 'flex' : 'none',
+      micBg: s.listening ? tint : 'transparent',
+      micStroke: s.listening ? 'var(--color-accent-700)' : acc,
+      micLabel: s.thinking ? 'Working it out' : s.listening ? (s.micNote || (s.locked ? 'Listening · tap to stop' : 'Listening · release when done')) : s.playing ? 'Speaking · hold to interrupt' : 'Hold to talk, or tap once',
+      heardText: s.thinking ? s.lastAsked : s.listening ? (s.heard || 'Go ahead…') : s.lastAsked ? s.lastAsked : 'Hold the mic and ask anything.',
+      heardColor: s.listening || s.lastAsked ? ink : 'var(--color-neutral-500)',
+      caretOpacity: s.listening ? 1 : 0,
+      micDown: () => {
+        if (s.thinking) return;
+        if (s.blocked) { this.setState({ blocked: '' }); return; }
+        if (s.listening && s.locked) { this.tapStop = true; this.endListen(); return; }
+        if (s.listening) return;
+        this.pressT = Date.now();
+        this.beginListen();
+      },
+      micUp: () => {
+        if (this.tapStop) { this.tapStop = false; return; }
+        if (!this.state.listening) return;
+        if (Chalk.Orchestrator.press(Date.now() - (this.pressT || 0)) === 'lock') { this.setState({ locked: true }); return; }
+        this.endListen();
+      },
+      blockedRowShow: (s.blocked && !s.typing && !s.review) ? 'flex' : 'none',
+      blockedWhy: Chalk.Errors.message(s.blocked),
+      openTab: () => this.tool('system.openInTab'),
+      playSample: () => { this.setState({ blocked: '' }); this.fakeHear(); setTimeout(() => this.endListen(), 2300); },
+      typedRef: el => { this.typedEl = el; },
+      micRing: s.listening ? Chalk.VAD.ring(s.level).scale : 1,
+      micRingOp: s.listening ? Chalk.VAD.ring(s.level).opacity : 0,
+      meterShow: s.listening ? 'flex' : 'none',
+      levelBars: Chalk.VAD.bars(this.hist ? this.hist.values() : []),
+      reviewRowShow: s.review && !s.typing ? 'flex' : 'none',
+      reviewText: s.review,
+      onReview: e => this.setState({ review: e.target.value }),
+      onReviewKey: e => { if (e.key === 'Enter' && s.review.trim()) { const q = s.review.trim(); this.setState({ review: '' }); this.answer(q); } },
+      sendReview: () => { const q = String(s.review || '').trim(); if (!q) return; this.setState({ review: '' }); this.answer(q); },
+      redoReview: () => { this.setState({ review: '' }); this.beginListen(); },
+      dropReview: () => { this.setState({ review: '' }); if (s.bi < s.blocks.length) { this.setState({ playing: true }, () => this.play()); } },
+      openType: () => { this.halt(); this.setState({ typing: true, playing: false, blocked: '' }); setTimeout(() => { if (this.typedEl) this.typedEl.focus(); }, 80); },
+      closeType: () => this.setState({ typing: false }),
+      typed: s.typed,
+      onTyped: e => this.setState({ typed: e.target.value }),
+      onTypedKey: e => { if (e.key === 'Enter' && s.typed.trim()) this.ask(s.typed.trim()); },
+      sendTyped: () => { if (s.typed.trim()) this.ask(s.typed.trim()); },
+
+      quizQ: q.q,
+      quizOpts: q.opts.map((o, i) => {
+        const on = picked === i, right = i === q.correct;
+        return {
+          label: o, pick: () => this.setState({ quizPick: i }),
+          bg: on ? (right ? tint : 'var(--color-neutral-100)') : 'transparent',
+          border: on ? (right ? acc : 'var(--color-neutral-400)') : line,
+          fg: on && right ? 'var(--color-accent-800)' : ink,
+        };
+      }),
+      verdict: picked < 0 ? '' : picked === q.correct ? q.good : q.bad,
+      verdictShow: picked < 0 ? 'none' : 'block',
+      threads: L.threads.map(t => ({ q: t, ask: () => this.ask(t) })),
+
+      simF: sm.F + ' N', simFv: sm.F, simM: sm.M + ' kg', simMv: sm.M,
+      simA: 'a = ' + simAcc.toFixed(1) + ' m/s²',
+      simVLabel: 'v = ' + sm.v.toFixed(1) + ' m/s',
+      simXLabel: sm.x.toFixed(1) + ' m',
+      simTraceOp: sm.x > 0.4 ? 1 : 0,
+      simPx: Chalk.Simulation.px(sm.x),
+      simPxTrace: Chalk.Simulation.px(sm.x),
+      simGhost1: sm.v > 0.4 ? Math.min(0.3, sm.v / 26) : 0,
+      simGhost2: sm.v > 1.2 ? Math.min(0.18, sm.v / 44) : 0,
+      simArrowOp: sm.F > 0 ? 1 : 0,
+      simArrowX: 42 + Math.max(8, sm.F * 3.4),
+      simFricOp: sm.fric ? 1 : 0,
+      simFricX: -Math.max(6, Chalk.Simulation.friction(sm) * 3.4),
+      simBtn: sm.run ? 'Pause' : sm.x >= Chalk.Tuning.sim.maxM - 0.1 ? 'Again' : 'Push',
+      simToggle: () => this.tool('simulation.push'),
+      simReset: () => this.tool('simulation.reset'),
+      onSimF: e => this.simPatch({ F: Number(e.target.value) }),
+      onSimM: e => this.simPatch({ M: Number(e.target.value) }),
+      simFricFlip: () => this.tool('simulation.friction'),
+      simFricBg: sm.fric ? tint : 'transparent',
+      simFricBorder: sm.fric ? acc : line,
+      simFricFg: sm.fric ? 'var(--color-accent-800)' : ink,
+      simCaption: Chalk.Simulation.caption(sm),
+
+      ytUrl: s.ytUrl, onYt: e => this.setState({ ytUrl: e.target.value }),
+      ytIdle: s.ytStage === 'idle', ytBusy: s.ytStage === 'busy', ytDone: s.ytStage === 'done',
+      ytBtn: s.ytStage === 'busy' ? 'Reading' : 'Read',
+      pasteDemo: () => this.setState({ ytUrl: 'youtube.com/watch?v=kKKM8Y-u7ds' }),
+      runYt: () => {
+        if (s.ytStage === 'busy') return;
+        if (!s.ytUrl) { this.setState({ ytUrl: 'youtube.com/watch?v=kKKM8Y-u7ds' }); }
+        this.setState({ ytStage: 'busy', ytStep: 0 });
+        let n = 0;
+        const iv = setInterval(() => {
+          n += 1;
+          this.setState({ ytStep: n });
+          if (n >= 4) { clearInterval(iv); setTimeout(() => this.setState({ ytStage: 'done' }), 420); }
+        }, 620);
+      },
+      ytSteps: Chalk.Video.steps.map((label, i) => ({
+        label, mark: i < s.ytStep ? '\u2713' : i === s.ytStep ? '\u2022' : '',
+        color: i < s.ytStep ? 'var(--color-accent-700)' : i === s.ytStep ? ink : 'var(--color-neutral-400)',
+      })),
+      ytTitle: Chalk.Video.title,
+      ytMeta: Chalk.Video.meta,
+      chapters: Chalk.Video.chapters.map(c => Object.assign({}, c, {
+        go: () => this.openTopic(c.title, 'This is section ' + c.time + ' of a 14 minute video on Newton\u2019s laws: ' + c.note, 'From a video · ' + c.time),
+      })),
+
+      notebookEmpty: s.done.length ? 'none' : 'block',
+      notebook: [
+        { when: 'Recent', items: s.done.slice(0, 4).map(d => ({
+            title: d.title, meta: d.meta, src: d.src || 'Spoken',
+            go: () => { if (this.lessons[d.topic]) this.open(d.topic, d.title, d.meta); else this.openTopic(d.title, null, d.meta); },
+          })) },
+        { when: 'Earlier', items: s.done.slice(4, 12).map(d => ({
+            title: d.title, meta: d.meta, src: d.src || 'Spoken',
+            go: () => { if (this.lessons[d.topic]) this.open(d.topic, d.title, d.meta); else this.openTopic(d.title, null, d.meta); },
+          })) },
+      ].filter(g => g.items.length),
+
+      tones: ['Plain', 'Warm', 'Blunt'].map((t, i) => ({
+        label: t, pick: () => this.setState({ tone: t }, () => this.saveProfile()),
+        bg: s.tone === t ? tint : 'transparent',
+        fg: s.tone === t ? 'var(--color-accent-800)' : ink,
+        edge: i === 0 ? 'transparent' : line,
+      })),
+      toneSample: toneCopy[s.tone],
+      pace: s.pace, onPace: e => this.setState({ pace: Number(e.target.value) }, () => this.saveProfile()),
+      paceLabel: s.pace < 80 ? 'Unhurried' : s.pace > 140 ? 'Quick' : 'Even',
+      toggles: [
+        {
+          label: 'Read the lesson aloud', note: s.noVoice ? 'No voice available on this device.' : 'Uses your device\u2019s own voice.',
+          flip: () => this.setState({ sound: !s.sound }, () => { if (this.state.playing) this.play(); else this.cancelVoice(); }),
+          trackBg: s.sound ? acc : 'transparent',
+          knobBg: s.sound ? '#fbfaf8' : 'var(--color-accent-400)',
+          knobLeft: s.sound ? '20px' : '2px',
+        },
+        tg('hl', 'Light the word being said', 'A gold wash follows the voice across the sheet.'),
+        tg('ink', 'Draw diagrams stroke by stroke', 'Off means they appear finished.'),
+        tg('notes', 'Keep my questions in the sheet', 'Your interruptions stay as margin notes.'),
+      ],
+      forgetLabel: s.forgot ? 'Cleared' : 'Forget what you know about me',
+      forgetAll: () => {
+        this.gen = {};
+        this.setState({ forgot: true, done: [], asked: 0, style: 'example' }, () => this.saveProfile());
+      },
+      memoryLine: Chalk.Profile.line(s.done, s.asked),
+    };
+  }
+}
+
+</script>
+</body>
+</html>
